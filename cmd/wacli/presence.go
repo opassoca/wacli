@@ -19,6 +19,7 @@ func newPresenceCmd(flags *rootFlags) *cobra.Command {
 	}
 	cmd.AddCommand(newPresenceTypingCmd(flags))
 	cmd.AddCommand(newPresencePausedCmd(flags))
+	cmd.AddCommand(newPresenceSubscribeCmd(flags))
 	return cmd
 }
 

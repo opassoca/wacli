@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/openclaw/wacli/internal/lock"
 	"github.com/openclaw/wacli/internal/sqliteutil"
 	"github.com/spf13/cobra"
 	"go.mau.fi/whatsmeow/proto/waAdv"
@@ -95,6 +96,9 @@ func newAuthImportBaileysCmd(flags *rootFlags) *cobra.Command {
 			"NOT imported: Signal sessions and prekeys (whatsmeow regenerates them; old chats re-key on first message).\n" +
 			"Stop the Baileys bot before running wacli with the imported device (two clients on one device kick each other).",
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if from == "" {
+				return fmt.Errorf("--from <baileys auth dir> is required")
+			}
 			storeDir, err := resolveStoreDir(flags)
 			if err != nil {
 				return err
@@ -135,6 +139,9 @@ func newAuthImportBaileysCmd(flags *rootFlags) *cobra.Command {
 					return fmt.Errorf("me.lid inválido: %w", err)
 				}
 			}
+			if len(c.Account.Details) == 0 || len(c.Account.AccountSignatureKey) == 0 || len(c.Account.AccountSignature) == 0 || len(c.Account.DeviceSignature) == 0 {
+				return fmt.Errorf("creds.json: bloco account incompleto (sessão não pareada como device)")
+			}
 			fmt.Fprintf(cmd.OutOrStdout(), "creds OK: jid=%s lid=%s platform=%s regId=%d\n", jid, lid, c.Platform, c.RegistrationID)
 			if dryRun {
 				fmt.Fprintln(cmd.OutOrStdout(), "dry-run: nada gravado")
@@ -143,6 +150,11 @@ func newAuthImportBaileysCmd(flags *rootFlags) *cobra.Command {
 			if err := os.MkdirAll(storeDir, 0o700); err != nil {
 				return err
 			}
+			lk, err := lock.AcquireWithTimeout(context.Background(), storeDir, flags.lockWait)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = lk.Release() }()
 			sessionPath := filepath.Join(storeDir, "session.db")
 			ctx := context.Background()
 			container, err := sqlstore.New(ctx, "sqlite3", sqliteutil.FileURI(sessionPath, "_foreign_keys=on"), waLog.Noop)
@@ -188,7 +200,7 @@ func newAuthImportBaileysCmd(flags *rootFlags) *cobra.Command {
 			return nil
 		},
 	}
-	cmd.Flags().StringVar(&from, "from", os.ExpandEnv("$HOME/wa-bot/auth"), "Baileys auth dir containing creds.json")
+	cmd.Flags().StringVar(&from, "from", "", "Baileys auth dir containing creds.json (required)")
 	cmd.Flags().BoolVar(&force, "force", false, "overwrite an existing device in session.db")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "validate creds.json only, write nothing")
 	return cmd

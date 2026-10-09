@@ -22,5 +22,6 @@ func newGroupsCmd(flags *rootFlags) *cobra.Command {
 	cmd.AddCommand(newGroupsJoinCmd(flags))
 	cmd.AddCommand(newGroupsLeaveCmd(flags))
 	cmd.AddCommand(newGroupsPruneCmd(flags))
+	addGroupsExt(cmd, flags)
 	return cmd
 }

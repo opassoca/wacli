@@ -136,3 +136,7 @@ Heavily inspired by [`whatsapp-cli`](https://github.com/vicentereig/whatsapp-cli
 - `dashboard [--once]` live terminal stats and latest messages.
 - `ai draft --to X [--send]` LLM reply draft (`WACLI_AI_KEY`, `WACLI_AI_MODEL`, `WACLI_AI_BASE_URL`, any OpenAI-compatible API).
 - `serve --token T [--listen 127.0.0.1:8088]` local REST API: `/health /chats /messages /search`, `POST /send`.
+
+## Fork additions
+
+See [docs/COVERAGE.md](docs/COVERAGE.md) for the extra commands (privacy, groups, channels, business, raw IQ).

@@ -105,6 +105,13 @@ func execute(args []string) error {
 	rootCmd.AddCommand(newDashboardCmd(&flags))
 	rootCmd.AddCommand(newAICmd(&flags))
 	rootCmd.AddCommand(newServeCmd(&flags))
+	rootCmd.AddCommand(newPrivacyCmd(&flags))
+	rootCmd.AddCommand(newDisappearCmd(&flags))
+	rootCmd.AddCommand(newBotsCmd(&flags))
+	rootCmd.AddCommand(newStickersCmd(&flags))
+	rootCmd.AddCommand(newOrdersCmd(&flags))
+	rootCmd.AddCommand(newBizCmd(&flags))
+	rootCmd.AddCommand(newRawCmd(&flags))
 
 	rootCmd.SetArgs(args)
 	if err := rootCmd.Execute(); err != nil {
