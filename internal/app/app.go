@@ -39,6 +39,8 @@ type WAClient interface {
 	ResolvePNToLID(ctx context.Context, jid types.JID) types.JID
 	GetUserInfo(ctx context.Context, jids []types.JID) (map[types.JID]types.UserInfo, error)
 	IsOnWhatsApp(ctx context.Context, phones []string) ([]types.IsOnWhatsAppResponse, error)
+	GetBlocklist(ctx context.Context) ([]types.JID, error)
+	UpdateBlocklist(ctx context.Context, jid types.JID, block bool) ([]types.JID, error)
 	GetContact(ctx context.Context, jid types.JID) (types.ContactInfo, error)
 	GetAllContacts(ctx context.Context) (map[types.JID]types.ContactInfo, error)
 

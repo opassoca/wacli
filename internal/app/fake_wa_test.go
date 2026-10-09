@@ -934,3 +934,9 @@ func (f *fakeWA) LinkedLID() string {
 func (f *fakeWA) DownloadRetriedMediaToFile(ctx context.Context, directPath string, fileHash, mediaKey []byte, fileLength uint64, mediaType, targetPath string) (int64, error) {
 	return f.DownloadMediaToFile(ctx, directPath, nil, fileHash, mediaKey, fileLength, mediaType, "", targetPath)
 }
+
+func (f *fakeWA) GetBlocklist(ctx context.Context) ([]types.JID, error) { return nil, nil }
+
+func (f *fakeWA) UpdateBlocklist(ctx context.Context, jid types.JID, block bool) ([]types.JID, error) {
+	return nil, nil
+}

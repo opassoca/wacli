@@ -50,6 +50,7 @@ func newSendTextCmd(flags *rootFlags) *cobra.Command {
 	var ephemeral bool
 	var ephemeralDuration string
 	var messageEscapes bool
+	var liveCheck bool
 	postSendWait := postSendRetryReceiptWait
 
 	cmd := &cobra.Command{
@@ -128,6 +129,15 @@ func newSendTextCmd(flags *rootFlags) *cobra.Command {
 			if err := a.Connect(ctx, false, nil); err != nil {
 				return err
 			}
+			if liveCheck && toJID.Server == types.DefaultUserServer {
+				res, err := checkRegistrations(ctx, a.WA(), []string{toJID.User})
+				if err != nil {
+					return fmt.Errorf("live-check: %w", err)
+				}
+				if len(res) == 0 || !res[0].Registered {
+					return fmt.Errorf("live-check: %s is not registered on WhatsApp", toJID.User)
+				}
+			}
 			toJID = warmupRecipient(ctx, a.WA(), toJID, os.Stderr)
 			if err := warnRapidSendIfNeeded(a.StoreDir(), time.Now().UTC(), os.Stderr); err != nil {
 				return err
@@ -170,6 +180,7 @@ func newSendTextCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().BoolVar(&allowSelf, "allow-self", false, "allow sending to the linked account itself (delivery is not guaranteed)")
 	cmd.Flags().BoolVar(&ephemeral, "ephemeral", false, "send with the disappearing-message timer for this chat")
 	cmd.Flags().StringVar(&ephemeralDuration, "ephemeral-duration", "", "disappearing-message timer override (for example 24h, 7d, 90d, 168h)")
+	cmd.Flags().BoolVar(&liveCheck, "live-check", false, "verify the recipient is registered on WhatsApp before sending")
 	cmd.Flags().BoolVar(&messageEscapes, "message-escapes", false, `interpret backslash escapes in --message (\n, \r, \t, \\, \")`)
 	cmd.Flags().DurationVar(&postSendWait, "post-send-wait", postSendRetryReceiptWait, "keep the connection alive after send so retry receipts can be handled (0 disables)")
 	return cmd
