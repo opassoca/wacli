@@ -81,6 +81,11 @@ func (r *monitorRule) matches(m store.Message) bool {
 	return true
 }
 
+// skipAutoreplyChat blocks automatic replies to status updates, broadcasts and channels.
+func skipAutoreplyChat(jid string) bool {
+	return jid == "status@broadcast" || strings.HasSuffix(jid, "@broadcast") || strings.HasSuffix(jid, "@newsletter")
+}
+
 func containsStr(list []string, v string) bool {
 	for _, s := range list {
 		if s == v {
@@ -146,27 +151,30 @@ func newMonitorLikeCmd(flags *rootFlags, use, short, long string, replies bool) 
 			}
 			defer closeApp(a, lk)
 
-			seen := map[string]bool{}
+			seen := map[string]time.Time{}
 			enc := json.NewEncoder(os.Stdout)
 			fromMe := false
 			tick := time.NewTicker(poll)
 			defer tick.Stop()
 			for {
-				after := start
+				after := start.Add(-time.Second) // ts is second-resolution and filter is strict (>)
 				msgs, err := a.DB().ListMessages(store.ListMessagesParams{After: &after, FromMe: &fromMe, Asc: true, Limit: 500})
 				if err != nil {
 					return err
 				}
 				for _, m := range msgs {
 					key := m.ChatJID + "|" + m.MsgID
-					if seen[key] {
+					if _, ok := seen[key]; ok {
 						continue
 					}
-					seen[key] = true
+					seen[key] = m.Timestamp
 					if m.Timestamp.After(start) {
 						start = m.Timestamp
 					}
 					_ = enc.Encode(map[string]any{"chat": m.ChatJID, "chat_name": m.ChatName, "sender": m.SenderJID, "id": m.MsgID, "ts": m.Timestamp, "text": m.Text, "media": m.MediaType})
+					if replies && skipAutoreplyChat(m.ChatJID) {
+						continue
+					}
 					for _, r := range rules {
 						if !r.matches(m) {
 							continue
@@ -178,6 +186,11 @@ func newMonitorLikeCmd(flags *rootFlags, use, short, long string, replies bool) 
 							r.last[m.ChatJID] = time.Now()
 						}
 						runMonitorAction(ctx, flags, r, m, replies, dryRun)
+					}
+				}
+				for k, t := range seen {
+					if t.Before(start.Add(-time.Minute)) {
+						delete(seen, k)
 					}
 				}
 				select {
@@ -213,7 +226,9 @@ func runMonitorAction(ctx context.Context, flags *rootFlags, r *monitorRule, m s
 			fmt.Fprintf(os.Stderr, "[dry-run] %s: exec %q\n", r.Name, r.Exec)
 			return
 		}
-		c := exec.CommandContext(ctx, "sh", "-c", r.Exec)
+		ectx, ecancel := context.WithTimeout(ctx, 30*time.Second)
+		defer ecancel()
+		c := exec.CommandContext(ectx, "sh", "-c", r.Exec)
 		c.Env = append(os.Environ(), "WACLI_RULE="+r.Name, "WACLI_CHAT="+m.ChatJID, "WACLI_SENDER="+m.SenderJID, "WACLI_TEXT="+m.Text, "WACLI_ID="+m.MsgID)
 		c.Stderr = os.Stderr
 		if err := c.Run(); err != nil {

@@ -97,6 +97,12 @@ func newAIDraftCmd(flags *rootFlags) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if i := strings.LastIndex(draft, "</think>"); i >= 0 {
+				draft = strings.TrimSpace(draft[i+len("</think>"):])
+			}
+			if draft == "" {
+				return fmt.Errorf("model returned an empty draft")
+			}
 			sent := false
 			if send {
 				_, err := delegateSend(ctx, flags, sendDelegateRequest{Kind: "text", To: jid.String(), Message: draft})

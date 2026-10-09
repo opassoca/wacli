@@ -52,6 +52,16 @@ func newDashboardCmd(flags *rootFlags) *cobra.Command {
 	return cmd
 }
 
+// cleanTerm strips control characters so remote-controlled text cannot inject terminal escapes.
+func cleanTerm(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < 32 || r == 127 || (r >= 0x80 && r < 0xa0) {
+			return ' '
+		}
+		return r
+	}, s)
+}
+
 func render(db *store.DB, dbPath string, lines int, clear bool) {
 	var b strings.Builder
 	if clear {
@@ -95,7 +105,9 @@ func render(db *store.DB, dbPath string, lines int, clear bool) {
 		if text == "" && m.MediaType != "" {
 			text = "[" + m.MediaType + "]"
 		}
-		text = strings.ReplaceAll(text, "\n", " ")
+		text = cleanTerm(text)
+		chat = cleanTerm(chat)
+		who = cleanTerm(who)
 		if r := []rune(text); len(r) > 60 {
 			text = string(r[:60]) + "…"
 		}

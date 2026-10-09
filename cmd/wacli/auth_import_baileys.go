@@ -150,8 +150,13 @@ func newAuthImportBaileysCmd(flags *rootFlags) *cobra.Command {
 				return fmt.Errorf("abrir session.db: %w", err)
 			}
 			defer container.Close()
-			if existing, err := container.GetFirstDevice(ctx); err == nil && existing != nil && existing.ID != nil && !force {
-				return fmt.Errorf("session.db já tem um device (%s); use --force para sobrescrever", existing.ID)
+			if existing, err := container.GetFirstDevice(ctx); err == nil && existing != nil && existing.ID != nil {
+				if !force {
+					return fmt.Errorf("session.db já tem um device (%s); use --force para sobrescrever", existing.ID)
+				}
+				if err := existing.Delete(ctx); err != nil {
+					return fmt.Errorf("remover device antigo: %w", err)
+				}
 			}
 			dev := container.NewDevice()
 			dev.NoiseKey = keys.NewKeyPairFromPrivateKey(noisePriv)

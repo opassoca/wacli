@@ -53,7 +53,7 @@ func newServeCmd(flags *rootFlags) *cobra.Command {
 			}
 			defer closeApp(a, lk)
 
-			srv := &http.Server{Addr: listen, Handler: serveMux(flags, a, token), ReadHeaderTimeout: 10 * time.Second}
+			srv := &http.Server{Addr: listen, Handler: serveMux(flags, a, token), ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 2 * time.Minute, IdleTimeout: 2 * time.Minute}
 			go func() {
 				<-ctx.Done()
 				sctx, c := context.WithTimeout(context.Background(), 5*time.Second)

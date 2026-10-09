@@ -69,12 +69,12 @@ func newMediaSyncCmd(flags *rootFlags) *cobra.Command {
 					missing++
 					continue
 				}
-				chat := m.ChatName
-				if chat == "" {
-					chat = m.ChatJID
+				chat := safeMediaName(m.ChatJID)
+				if m.ChatName != "" {
+					chat = safeMediaName(m.ChatName) + "_" + chat
 				}
-				dir := filepath.Join(dest, mediaSyncUnsafe.ReplaceAllString(chat, "_"), strings.ToLower(m.MediaType))
-				dst := filepath.Join(dir, filepath.Base(src))
+				dir := filepath.Join(dest, chat, safeMediaName(strings.ToLower(m.MediaType)))
+				dst := filepath.Join(dir, safeMediaName(m.MsgID)+"_"+filepath.Base(src))
 				if _, err := os.Stat(dst); err == nil {
 					skipped++
 					continue
@@ -113,6 +113,15 @@ func newMediaSyncCmd(flags *rootFlags) *cobra.Command {
 	cmd.Flags().StringVar(&rclone, "rclone", "", "after copying, push --to with `rclone copy` to REMOTE:path")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "show what would be copied")
 	return cmd
+}
+
+// safeMediaName makes a single path component: no separators, no leading dots (".." escapes --to).
+func safeMediaName(s string) string {
+	s = strings.Trim(mediaSyncUnsafe.ReplaceAllString(s, "_"), ".")
+	if s == "" {
+		return "_"
+	}
+	return s
 }
 
 func copyMediaFile(src, dst string) error {
