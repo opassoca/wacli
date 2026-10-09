@@ -124,3 +124,15 @@ Heavily inspired by [`whatsapp-cli`](https://github.com/vicentereig/whatsapp-cli
 ## License
 
 [MIT](LICENSE).
+
+## Fork additions (opassoca)
+
+- `auth import-baileys [--from DIR] [--dry-run] [--force]` reuse a paired Baileys session (identity only; Signal sessions/prekeys regenerate).
+- `block <jid>` / `unblock <jid>` / `blocklist` manage blocked contacts.
+- `send text --live-check` verify the recipient is registered before sending.
+- `monitor [--rules FILE]` stream incoming messages as NDJSON, run `exec` hooks (env `WACLI_CHAT/SENDER/TEXT/ID/RULE`).
+- `autoreply --rules FILE [--dry-run]` YAML rules (`match`, `chats`, `senders`, `groups`, `reply`, `exec`, `cooldown`); replies go through a running `wacli sync --follow`.
+- `media sync --to DIR [--type T] [--since 168h] [--rclone REMOTE:path]` copy downloaded media and push with rclone (S3, R2, Drive...).
+- `dashboard [--once]` live terminal stats and latest messages.
+- `ai draft --to X [--send]` LLM reply draft (`WACLI_AI_KEY`, `WACLI_AI_MODEL`, `WACLI_AI_BASE_URL`, any OpenAI-compatible API).
+- `serve --token T [--listen 127.0.0.1:8088]` local REST API: `/health /chats /messages /search`, `POST /send`.

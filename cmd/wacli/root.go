@@ -102,6 +102,9 @@ func execute(args []string) error {
 	rootCmd.AddCommand(newBlocklistCmd(&flags))
 	rootCmd.AddCommand(newMonitorCmd(&flags))
 	rootCmd.AddCommand(newAutoreplyCmd(&flags))
+	rootCmd.AddCommand(newDashboardCmd(&flags))
+	rootCmd.AddCommand(newAICmd(&flags))
+	rootCmd.AddCommand(newServeCmd(&flags))
 
 	rootCmd.SetArgs(args)
 	if err := rootCmd.Execute(); err != nil {
