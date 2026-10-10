@@ -40,7 +40,7 @@ func newMediaSyncCmd(flags *rootFlags) *cobra.Command {
 			}
 			defer closeApp(a, lk)
 
-			p := store.ListMessagesParams{Limit: 1000000}
+			p := store.ListMessagesParams{Limit: 5000}
 			if since != "" {
 				d, err := time.ParseDuration(since)
 				if err != nil {
@@ -49,9 +49,31 @@ func newMediaSyncCmd(flags *rootFlags) *cobra.Command {
 				t := time.Now().Add(-d)
 				p.After = &t
 			}
-			msgs, err := a.DB().ListMessages(p)
-			if err != nil {
-				return err
+			// Page through the store newest-first, keeping only messages with media on disk.
+			var msgs []store.Message
+			seenMsg := map[string]bool{}
+			for {
+				page, err := a.DB().ListMessages(p)
+				if err != nil {
+					return err
+				}
+				for _, m := range page {
+					k := m.ChatJID + "|" + m.MsgID
+					if seenMsg[k] || m.LocalPath == "" || m.MediaType == "" {
+						continue
+					}
+					seenMsg[k] = true
+					msgs = append(msgs, m)
+				}
+				if len(page) < p.Limit {
+					break
+				}
+				// ts filter is strict (<) at second resolution: overlap by 1s, dedupe above.
+				before := page[len(page)-1].Timestamp.Add(time.Second)
+				if p.Before != nil && !before.Before(*p.Before) {
+					break
+				}
+				p.Before = &before
 			}
 			var copied, skipped, missing int
 			for _, m := range msgs {

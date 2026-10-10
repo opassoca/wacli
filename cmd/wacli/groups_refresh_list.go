@@ -46,7 +46,7 @@ func newGroupsRefreshCmd(flags *rootFlags) *cobra.Command {
 					continue
 				}
 				joined[g.JID.String()] = true
-				_ = persistGroupInfo(ctx, a.DB(), a.WA(), g)
+				warnIf(persistGroupInfo(ctx, a.DB(), a.WA(), g))
 				_ = a.DB().UpsertChatMetadata(g.JID.String(), "group", g.GroupName.Name)
 			}
 			if err := a.DB().MarkGroupsMissingFrom(joined, now); err != nil {

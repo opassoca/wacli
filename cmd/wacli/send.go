@@ -35,6 +35,7 @@ func newSendCmd(flags *rootFlags) *cobra.Command {
 	cmd.AddCommand(newSendPollCmd(flags))
 	cmd.AddCommand(newSendStatusCmd(flags))
 	cmd.AddCommand(newSendSelectCmd(flags))
+	addSendExt(cmd, flags)
 	return cmd
 }
 

@@ -50,6 +50,7 @@ type rootFlags struct {
 	timeout    time.Duration
 	readOnly   bool
 	lockWait   time.Duration
+	proxy      string
 }
 
 func execute(args []string) error {
@@ -74,6 +75,7 @@ func execute(args []string) error {
 	rootCmd.PersistentFlags().BoolVar(&flags.fullOutput, "full", false, "disable truncation in table output")
 	rootCmd.PersistentFlags().BoolVar(&flags.events, "events", false, "emit machine-readable NDJSON lifecycle events on stderr")
 	rootCmd.PersistentFlags().DurationVar(&flags.timeout, "timeout", 5*time.Minute, "command timeout (non-sync commands)")
+	rootCmd.PersistentFlags().StringVar(&flags.proxy, "proxy", "", "proxy for the WhatsApp connection: socks5://host:port or http://host:port (or WACLI_PROXY)")
 	rootCmd.PersistentFlags().DurationVar(&flags.lockWait, "lock-wait", 0, "wait for the store lock before failing (write commands)")
 	rootCmd.PersistentFlags().BoolVar(&flags.readOnly, "read-only", false, "reject commands that intentionally write WhatsApp or the local store (or set WACLI_READONLY=1)")
 
@@ -112,6 +114,7 @@ func execute(args []string) error {
 	rootCmd.AddCommand(newOrdersCmd(&flags))
 	rootCmd.AddCommand(newBizCmd(&flags))
 	rootCmd.AddCommand(newRawCmd(&flags))
+	rootCmd.AddCommand(newLabelsCmd(&flags))
 
 	rootCmd.SetArgs(args)
 	if err := rootCmd.Execute(); err != nil {
@@ -138,6 +141,9 @@ func newApp(ctx context.Context, flags *rootFlags, needLock bool, allowUnauthed 
 		return nil, nil, err
 	}
 
+	if flags != nil && flags.proxy != "" {
+		_ = os.Setenv("WACLI_PROXY", flags.proxy)
+	}
 	var lk *lock.Lock
 	if needLock {
 		lk, err = lock.AcquireWithTimeout(ctx, storeDir, flags.lockWait)

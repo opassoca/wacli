@@ -46,6 +46,11 @@ func (c *Client) init() (err error) {
 
 	logger := newWhatsmeowLogger("Client", "ERROR", os.Stderr)
 	c.client = whatsmeow.NewClient(deviceStore, logger)
+	if px := os.Getenv("WACLI_PROXY"); px != "" {
+		if err := c.client.SetProxyAddress(px); err != nil {
+			return fmt.Errorf("invalid proxy %q: %w", px, err)
+		}
+	}
 	// FetchAppStateEvents fails closed without this: recovery snapshots must
 	// return every mutation so wacli can rebuild its own database.
 	c.client.EmitAppStateEventsOnFullSync = true

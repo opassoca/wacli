@@ -5,14 +5,17 @@ Commands added in this fork on top of upstream, by whatsmeow capability.
 | Area | Commands |
 | --- | --- |
 | Privacy | `privacy get/set/status/disappearing`, `disappear <chat> <timer>` |
-| Groups | `groups photo/approval-mode/add-mode/link/unlink/subgroups/invite-info` |
-| Channels | `channels create/mute/unmute/messages/react/viewed` |
+| Groups | `groups photo/approval-mode/add-mode/link/unlink/subgroups/community-members/invite-info` |
+| Channels | `channels create/mute/unmute/messages/updates/live/react/viewed` |
 | Contacts | `contacts qr/qr-resolve/devices/bizlink` |
 | Calls / presence | `calls reject`, `presence subscribe` |
 | Misc | `bots list`, `stickers pack`, `orders get` |
 | Business | `biz catalog/collections` (w:biz:catalog; request shape from Baileys, untested live) |
+| Messages | `send contact/event/pin` (direct send: stop `sync --follow` first), `messages star/unstar` |
+| Labels | `labels create/delete/chat/message` (app state; needs synced app-state keys) |
+| Network | global `--proxy` (socks5/http) or `WACLI_PROXY` |
 | Automation | `block/unblock/blocklist`, `monitor`, `autoreply`, `media sync`, `dashboard`, `ai draft`, `serve` |
-| Protocol | `raw iq` (any IQ stanza), `raw namespaces` (xmlns found in the APK) |
+| Protocol | `raw iq` (any IQ stanza), `raw namespaces` (xmlns found in the APK), `raw push-config` |
 
 ## Reverse engineering
 

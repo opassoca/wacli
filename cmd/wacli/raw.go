@@ -194,6 +194,20 @@ func newRawCmd(flags *rootFlags) *cobra.Command {
 	iq.Flags().StringVar(&content, "content", "", "JSON node or array of nodes")
 	cmd.AddCommand(iq)
 	cmd.AddCommand(&cobra.Command{
+		Use:   "push-config",
+		Short: "Show the server push-notification config node (urn:xmpp:whatsapp:push)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return runLive(flags, false, func(ctx context.Context, cli *whatsmeow.Client) error {
+				n, err := cli.GetServerPushNotificationConfig(ctx)
+				if err != nil {
+					return err
+				}
+				return emit(flags, nodeToMap(*n))
+			})
+		},
+	})
+	cmd.AddCommand(&cobra.Command{
 		Use:   "namespaces",
 		Short: "List IQ namespaces found in the WhatsApp APK and how wacli covers them",
 		Args:  cobra.NoArgs,

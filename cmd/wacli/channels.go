@@ -23,6 +23,7 @@ func newChannelsCmd(flags *rootFlags) *cobra.Command {
 	cmd.AddCommand(newChannelsJoinCmd(flags))
 	cmd.AddCommand(newChannelsLeaveCmd(flags))
 	addChannelsExt(cmd, flags)
+	addChannelsMore(cmd, flags)
 	return cmd
 }
 
