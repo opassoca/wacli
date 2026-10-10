@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fork: README now flags the fork as experimental and lists known issues found in live testing.
 - Fork: add `privacy`, `disappear`, group photo/approval/add-mode/communities, channel create/mute/messages/updates/live/react/viewed, contact QR/devices/bizlink, `calls reject`, `presence subscribe`, `send contact|event|pin`, `messages star|unstar`, `labels`, `bots`, `stickers`, `orders`, `biz`, global `--proxy`.
 - Fork: add `raw iq`, `raw namespaces` (xmlns found in the WhatsApp APK) and `raw push-config` for protocol probing.
 - Fork: add `block|unblock|blocklist`, `send text --live-check`, `monitor`, `autoreply`, `media sync`, `dashboard`, `ai draft`, `serve` and `auth import-baileys`.
