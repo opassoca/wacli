@@ -25,3 +25,11 @@ wacli presence typing --to 1234567890
 wacli presence typing --to 1234567890 --media audio
 wacli presence paused --to 1234567890
 ```
+
+## Fork additions
+
+```bash
+wacli presence subscribe <phone|jid>
+```
+
+Subscribes to a contact's online/last-seen presence; updates arrive through `sync --follow`.

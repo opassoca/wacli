@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Fork: add `privacy`, `disappear`, group photo/approval/add-mode/communities, channel create/mute/messages/updates/live/react/viewed, contact QR/devices/bizlink, `calls reject`, `presence subscribe`, `send contact|event|pin`, `messages star|unstar`, `labels`, `bots`, `stickers`, `orders`, `biz`, global `--proxy`.
+- Fork: add `raw iq`, `raw namespaces` (xmlns found in the WhatsApp APK) and `raw push-config` for protocol probing.
+- Fork: add `block|unblock|blocklist`, `send text --live-check`, `monitor`, `autoreply`, `media sync`, `dashboard`, `ai draft`, `serve` and `auth import-baileys`.
+- Fork fixes: monitor/autoreply no longer miss same-second messages or reply to status/channels; media sync cannot escape `--to` and no longer overwrites same-named files; dashboard strips terminal escapes; `import-baileys --force` removes the old device; group cache errors are reported.
+
 - Contacts: delegate `contacts check` to a running `sync --follow` process so registration lookups no longer fail on the store lock. Thanks @ceifa (#453, #425).
 - Media: add `media retry --type` to recover one kind of media, including voice notes with `--type audio`, while applying chat/date filters and row limits to matching messages. Thanks @zarmat99 (#450).
 - Dependencies: update pnpm to 12.9.1, the dead-code checker to x/tools 0.51.0, and PostgreSQL and GraphQL tooling parsers after the 48-hour cooldown, preserving Go and Node minimums.

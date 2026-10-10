@@ -50,3 +50,12 @@ wacli contacts import-system --dry-run
 wacli contacts alias set --jid 1234567890@s.whatsapp.net --alias mom
 wacli contacts tags add --jid 1234567890@s.whatsapp.net --tag family
 ```
+
+## Fork additions
+
+```bash
+wacli contacts qr [--revoke]
+wacli contacts qr-resolve <code|url>
+wacli contacts devices <phone|jid>...
+wacli contacts bizlink <code|url>
+```

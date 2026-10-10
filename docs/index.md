@@ -29,6 +29,10 @@ A script-friendly WhatsApp CLI built on [`whatsmeow`](https://github.com/tulir/w
 - **Mirroring address-book names.** Read [Contacts import-system](contacts-import-system.md) to import macOS Contacts display names into local wacli metadata.
 - **Wiring up an agent.** Pair `--read-only`, `--json`, and `--events` from [Overview](overview.md); read [Doctor](doctor.md) for self-checks.
 - **Building companion tools.** Read [Companion integrations](integrations.md) for safe read-only SQLite and JSON integration patterns.
+- **Privacy and disappearing messages.** Read [Privacy](privacy.md).
+- **Bots, rules, REST API, media export.** Read [Automation](automation.md).
+- **Business catalogs, labels, stickers.** Read [Business](business.md).
+- **Probing protocol features.** Read [Raw](raw.md) and the [coverage map](COVERAGE.md).
 - **Looking up a flag.** Open the per-command pages from [Overview](overview.md).
 
 ## Status

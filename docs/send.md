@@ -139,3 +139,13 @@ wacli poll vote --to "Family" --id ABC123 --option "Pizza"
 wacli poll show --to "Family" --id ABC123 --json
 wacli polls list --chat "Family" --limit 10
 ```
+
+## Fork additions
+
+```bash
+wacli send contact <to> --name NAME --phone +5511999999999
+wacli send event <to> --name TITLE --start 2026-10-20T19:00:00-03:00 [--end T] [--description D] [--location L]
+wacli send pin <chat> <msg-id> [--for 24h|7d|30d] [--unpin] [--from-me] [--sender JID]
+```
+
+These send directly and need the store lock: stop `sync --follow` first.

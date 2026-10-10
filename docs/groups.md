@@ -72,3 +72,18 @@ wacli groups invite link get --jid 123456789@g.us
 wacli groups join --code AbCdEfGhIjK
 wacli groups prune --dry-run
 ```
+
+## Fork additions
+
+```bash
+wacli groups photo <group> <image.jpg>
+wacli groups approval-mode <group> on|off
+wacli groups add-mode <group> admin|all
+wacli groups link <community> <group>
+wacli groups unlink <community> <group>
+wacli groups subgroups <community>
+wacli groups community-members <community>
+wacli groups invite-info <code|link>
+```
+
+All are live; writes are blocked by `--read-only`. `invite-info` previews a group without joining.

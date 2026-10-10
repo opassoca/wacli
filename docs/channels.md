@@ -35,3 +35,15 @@ wacli channels leave --jid 123456789012345@newsletter
 wacli send text --to 123456789012345@newsletter --message "Hello channel"
 wacli send file --to 123456789012345@newsletter --file ./image.png --caption "Update"
 ```
+
+## Fork additions
+
+```bash
+wacli channels create <name> [--description TEXT]
+wacli channels mute|unmute <channel>
+wacli channels messages <channel> [--count 20] [--before SERVER_ID]
+wacli channels updates <channel> [--count 20] [--since 24h]
+wacli channels live <channel>
+wacli channels react <channel> <server-id> <emoji>
+wacli channels viewed <channel> <server-id>...
+```

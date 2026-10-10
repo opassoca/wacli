@@ -24,3 +24,9 @@ wacli calls list --limit 20
 wacli calls list --chat 1234567890@s.whatsapp.net --json
 wacli calls list --after 2026-05-01 --asc
 ```
+
+## Fork additions
+
+```bash
+wacli calls reject <caller> <call-id>
+```

@@ -127,7 +127,7 @@ Heavily inspired by [`whatsapp-cli`](https://github.com/vicentereig/whatsapp-cli
 
 ## Fork additions (opassoca)
 
-- `auth import-baileys [--from DIR] [--dry-run] [--force]` reuse a paired Baileys session (identity only; Signal sessions/prekeys regenerate).
+- `auth import-baileys --from DIR [--dry-run] [--force]` reuse a paired Baileys session (identity only; Signal sessions/prekeys regenerate).
 - `block <jid>` / `unblock <jid>` / `blocklist` manage blocked contacts.
 - `send text --live-check` verify the recipient is registered before sending.
 - `monitor [--rules FILE]` stream incoming messages as NDJSON, run `exec` hooks (env `WACLI_CHAT/SENDER/TEXT/ID/RULE`).

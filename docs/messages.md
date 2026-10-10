@@ -82,3 +82,10 @@ wacli messages purge --chat 1234567890@s.whatsapp.net --id ABC123 --dry-run
 wacli messages revoke --chat 1234567890@s.whatsapp.net --id ABC123
 wacli messages forward --chat 1234567890@s.whatsapp.net --id ABC123 --to "Family"
 ```
+
+## Fork additions
+
+```bash
+wacli messages star <chat> <msg-id> [--from-me] [--sender JID]
+wacli messages unstar <chat> <msg-id> [--from-me] [--sender JID]
+```
