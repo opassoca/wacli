@@ -1,4 +1,4 @@
-# wacli 🗃️ — WhatsApp from your terminal
+# wacli — WhatsApp from your terminal
 
 ![wacli banner](docs/assets/readme-banner.jpg)
 
@@ -11,14 +11,14 @@
 
 `wacli` is a scriptable WhatsApp client for people and tools that work from the command line. It pairs as a linked device, mirrors messages into a local SQLite store, and supports search, sending, and chat management.
 
-> **⚠️ Fork status: experimental, may contain errors.** The commands added in this fork (`opassoca/wacli`) were checked with `go test`, `go vet` and a live smoke test on a single account, sending only to the account's own chat. Not everything is verified. Use at your own risk: unofficial clients can lead to WhatsApp account restrictions.
+> **Fork status: experimental, may contain errors.** The commands added in this fork (`opassoca/wacli`) were checked with `go test`, `go vet` and a live smoke test on a single account, sending only to the account's own chat. Not everything is verified. Use at your own risk: unofficial clients can lead to WhatsApp account restrictions.
 >
 > Known issues:
 > - `messages star|unstar` and `labels *` fail with `no app state keys found` on sessions created by `auth import-baileys`. The app state keys only arrive with a fresh link (`wacli auth` or `wacli auth --phone`).
 > - `channels updates` timed out in testing, and `channels list` shows 0 subscribers.
-> - Messages to yourself are stored under an `@lid` chat of kind `unknown`, separate from your own `@s.whatsapp.net` chat.
+> - Own-device `@lid` resolution is fixed in `ResolveLIDToPN`; unresolved third-party `@lid` JIDs without a stored PN mapping can still be recorded with kind `unknown` until synced.
 > - Imported sessions have no Signal sessions, so older messages can fail with `decryption failed` until re-keyed.
-> - Not tested live: `monitor`, `autoreply`, `ai draft`, `block|unblock`, `groups` changes, `biz`, `orders`, `stickers`, `send status`, and `raw iq` beyond `namespaces` and `push-config`.
+> - Not tested live: `monitor`, `autoreply`, `ai draft`, `block|unblock`, `groups` changes, `biz`, `orders`, `stickers`, `send status`, `report`, and `raw iq` beyond `namespaces` and `push-config`.
 > - Sending several messages within a few seconds can trigger WhatsApp rate limits.
 >
 > Coverage map: [docs/COVERAGE.md](docs/COVERAGE.md).
