@@ -77,6 +77,28 @@ func (c *Client) GetAllContacts(ctx context.Context) (map[types.JID]types.Contac
 	return cli.Store.Contacts.GetAllContacts(ctx)
 }
 
+func resolveLIDToPN(ctx context.Context, cli *whatsmeow.Client, jid types.JID) types.JID {
+	if cli == nil || cli.Store == nil {
+		return jid
+	}
+	lid := jid.ToNonAD()
+	if ownLID := cli.Store.GetLID().ToNonAD(); !ownLID.IsEmpty() && lid == ownLID {
+		if ownPN := cli.Store.GetJID().ToNonAD(); !ownPN.IsEmpty() {
+			ownPN.Device = jid.Device
+			return ownPN
+		}
+	}
+	if cli.Store.LIDs == nil {
+		return jid
+	}
+	pn, err := cli.Store.LIDs.GetPNForLID(ctx, lid)
+	if err != nil || pn.IsEmpty() {
+		return jid
+	}
+	pn.Device = jid.Device
+	return pn
+}
+
 func (c *Client) ResolveLIDToPN(ctx context.Context, jid types.JID) types.JID {
 	if jid.Server != types.HiddenUserServer {
 		return jid
@@ -84,14 +106,7 @@ func (c *Client) ResolveLIDToPN(ctx context.Context, jid types.JID) types.JID {
 	c.mu.Lock()
 	cli := c.client
 	c.mu.Unlock()
-	if cli == nil || cli.Store == nil || cli.Store.LIDs == nil {
-		return jid
-	}
-	pn, err := cli.Store.LIDs.GetPNForLID(ctx, jid.ToNonAD())
-	if err != nil || pn.IsEmpty() {
-		return jid
-	}
-	return pn
+	return resolveLIDToPN(ctx, cli, jid)
 }
 
 func (c *Client) ResolvePNToLID(ctx context.Context, jid types.JID) types.JID {
@@ -136,7 +151,7 @@ func (c *Client) ResolveChatName(ctx context.Context, chat types.JID, pushName s
 				return name
 			}
 		}
-	} else if chat.Server == types.GroupServer || chat.IsBroadcastList() {
+	} else if chat.Server == types.GroupServer {
 		info, err := c.GetGroupInfo(ctx, chat)
 		if err == nil && info != nil {
 			if name := strings.TrimSpace(info.GroupName.Name); name != "" {

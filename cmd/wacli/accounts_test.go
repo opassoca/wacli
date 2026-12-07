@@ -47,6 +47,58 @@ func TestAccountsAddNoAuthCreatesConfig(t *testing.T) {
 	}
 }
 
+func TestAccountsConfigOverride(t *testing.T) {
+	isolateAccountConfigHome(t)
+	defaultPath := config.DefaultConfigPath()
+	path := filepath.Join(t.TempDir(), "settings", "accounts.yaml")
+	t.Setenv(config.EnvConfig, path)
+
+	for _, name := range []string{"personal", "work"} {
+		captureRootStdout(t, func() {
+			if err := execute([]string{"accounts", "add", name, "--no-auth"}); err != nil {
+				t.Fatalf("accounts add %s: %v", name, err)
+			}
+		})
+	}
+	captureRootStdout(t, func() {
+		if err := execute([]string{"accounts", "use", "work"}); err != nil {
+			t.Fatalf("accounts use: %v", err)
+		}
+	})
+	stdout := captureRootStdout(t, func() {
+		if err := execute([]string{"--json", "accounts", "list"}); err != nil {
+			t.Fatalf("accounts list: %v", err)
+		}
+	})
+	var payload struct {
+		Data struct {
+			ConfigPath     string           `json:"config_path"`
+			DefaultAccount string           `json:"default_account"`
+			Accounts       []accountPayload `json:"accounts"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal([]byte(stdout), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload.Data.ConfigPath != path || payload.Data.DefaultAccount != "work" || len(payload.Data.Accounts) != 2 {
+		t.Fatalf("unexpected account registry: %+v", payload.Data)
+	}
+	storeDir, _, err := config.ResolveAccountStore(path, "work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantStore := filepath.Join(filepath.Dir(path), "accounts", "work")
+	if storeDir != wantStore {
+		t.Fatalf("store = %q, want %q", storeDir, wantStore)
+	}
+	if _, err := os.Stat(wantStore); err != nil {
+		t.Fatalf("account directory: %v", err)
+	}
+	if _, err := os.Stat(defaultPath); !os.IsNotExist(err) {
+		t.Fatalf("default config was touched: %v", err)
+	}
+}
+
 func TestAccountsAddValidatesAuthFlagsBeforeSaving(t *testing.T) {
 	isolateAccountConfigHome(t)
 
@@ -60,6 +112,41 @@ func TestAccountsAddValidatesAuthFlagsBeforeSaving(t *testing.T) {
 	storeDir := filepath.Join(filepath.Dir(config.DefaultConfigPath()), "accounts", "personal")
 	if _, statErr := os.Stat(storeDir); !os.IsNotExist(statErr) {
 		t.Fatalf("store stat error = %v, want not exist", statErr)
+	}
+}
+
+func TestAccountsAddValidatesHistoryLimitsBeforeSaving(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+		want string
+	}{
+		{
+			name: "negative",
+			args: []string{"accounts", "add", "personal", "--history-days", "-1"},
+			want: "--history-days cannot be negative",
+		},
+		{
+			name: "above the pairing field",
+			args: []string{"accounts", "add", "personal", "--history-max-per-chat", "4294967296"},
+			want: "--history-max-per-chat cannot be above 4294967295",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			isolateAccountConfigHome(t)
+
+			err := execute(tc.args)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("execute error = %v, want %q", err, tc.want)
+			}
+			if _, statErr := os.Stat(config.DefaultConfigPath()); !os.IsNotExist(statErr) {
+				t.Fatalf("config stat error = %v, want not exist", statErr)
+			}
+			storeDir := filepath.Join(filepath.Dir(config.DefaultConfigPath()), "accounts", "personal")
+			if _, statErr := os.Stat(storeDir); !os.IsNotExist(statErr) {
+				t.Fatalf("store stat error = %v, want not exist", statErr)
+			}
+		})
 	}
 }
 

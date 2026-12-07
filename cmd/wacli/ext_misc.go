@@ -128,26 +128,6 @@ func newCallsRejectCmd(flags *rootFlags) *cobra.Command {
 	}
 }
 
-func newPresenceSubscribeCmd(flags *rootFlags) *cobra.Command {
-	return &cobra.Command{
-		Use:   "subscribe <phone|jid>",
-		Short: "Subscribe to a contact's online/last-seen presence",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			j, err := wa.ParseUserOrJID(args[0])
-			if err != nil {
-				return err
-			}
-			return runLive(flags, true, func(ctx context.Context, cli *whatsmeow.Client) error {
-				if err := cli.SubscribePresence(ctx, j); err != nil {
-					return err
-				}
-				return emit(flags, map[string]any{"subscribed": j.String()})
-			})
-		},
-	}
-}
-
 func newStickersCmd(flags *rootFlags) *cobra.Command {
 	cmd := &cobra.Command{Use: "stickers", Short: "Sticker packs"}
 	cmd.AddCommand(&cobra.Command{

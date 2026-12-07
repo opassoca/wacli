@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/openclaw/wacli/internal/wa"
@@ -14,35 +13,6 @@ import (
 
 // addGroupsExt adds the group/community features whatsmeow supports and wacli lacked.
 func addGroupsExt(cmd *cobra.Command, flags *rootFlags) {
-	cmd.AddCommand(&cobra.Command{
-		Use:   "photo <group> <image.jpg>",
-		Short: "Set the group picture (JPEG)",
-		Args:  cobra.ExactArgs(2),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			g, err := wa.ParseUserOrJID(args[0])
-			if err != nil {
-				return err
-			}
-			st, err := os.Stat(args[1])
-			if err != nil {
-				return err
-			}
-			if st.Size() > 8<<20 {
-				return fmt.Errorf("image too large (%d bytes, max 8 MiB)", st.Size())
-			}
-			img, err := os.ReadFile(args[1])
-			if err != nil {
-				return err
-			}
-			return runLive(flags, true, func(ctx context.Context, cli *whatsmeow.Client) error {
-				id, err := cli.SetGroupPhoto(ctx, g, img)
-				if err != nil {
-					return err
-				}
-				return emit(flags, map[string]any{"group": g.String(), "picture_id": id})
-			})
-		},
-	})
 	cmd.AddCommand(&cobra.Command{
 		Use:   "approval-mode <group> <on|off>",
 		Short: "Require admin approval for new members",

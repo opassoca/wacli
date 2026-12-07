@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/openclaw/wacli/internal/wa"
@@ -137,39 +136,7 @@ func newLabelsCmd(flags *rootFlags) *cobra.Command {
 // addSendExt adds message kinds that wacli could not send yet: contact card, event, pin.
 // They send directly (need the store lock: stop `sync --follow` first).
 func addSendExt(cmd *cobra.Command, flags *rootFlags) {
-	var cname, cphone string
-	contact := &cobra.Command{
-		Use:   "contact <to> --name N --phone +55...",
-		Short: "Send a contact card",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			to, err := wa.ParseUserOrJID(args[0])
-			if err != nil {
-				return err
-			}
-			digits := strings.Map(func(r rune) rune {
-				if r >= '0' && r <= '9' {
-					return r
-				}
-				return -1
-			}, cphone)
-			if cname == "" || digits == "" {
-				return fmt.Errorf("--name and --phone are required")
-			}
-			vcard := "BEGIN:VCARD\nVERSION:3.0\nN:;" + cname + ";;;\nFN:" + cname + "\nTEL;type=CELL;waid=" + digits + ":+" + digits + "\nEND:VCARD"
-			return runLive(flags, true, func(ctx context.Context, cli *whatsmeow.Client) error {
-				resp, err := cli.SendMessage(ctx, to, &waE2E.Message{ContactMessage: &waE2E.ContactMessage{DisplayName: proto.String(cname), Vcard: proto.String(vcard)}})
-				if err != nil {
-					return err
-				}
-				return emit(flags, map[string]any{"to": to.String(), "id": resp.ID})
-			})
-		},
-	}
-	contact.Flags().StringVar(&cname, "name", "", "contact display name")
-	contact.Flags().StringVar(&cphone, "phone", "", "contact phone number")
-	cmd.AddCommand(contact)
-
+	// contact cards are handled by newSendContactCmd (native vCard + sync delegation).
 	var ename, edesc, estart, eend, eloc string
 	event := &cobra.Command{
 		Use:   "event <to> --name N --start RFC3339",
@@ -292,7 +259,7 @@ func addGroupsMore(cmd *cobra.Command, flags *rootFlags) {
 }
 
 func addChannelsMore(cmd *cobra.Command, flags *rootFlags) {
-	var count int
+	var count, after int
 	var since time.Duration
 	upd := &cobra.Command{
 		Use:   "updates <channel>",
@@ -303,7 +270,7 @@ func addChannelsMore(cmd *cobra.Command, flags *rootFlags) {
 			if err != nil {
 				return err
 			}
-			p := &whatsmeow.GetNewsletterUpdatesParams{Count: count}
+			p := &whatsmeow.GetNewsletterUpdatesParams{Count: count, After: after}
 			if since > 0 {
 				p.Since = time.Now().Add(-since)
 			}
@@ -321,6 +288,7 @@ func addChannelsMore(cmd *cobra.Command, flags *rootFlags) {
 		},
 	}
 	upd.Flags().IntVar(&count, "count", 20, "number of posts")
+	upd.Flags().IntVar(&after, "after", 0, "only updates after this server id")
 	upd.Flags().DurationVar(&since, "since", 0, "only updates newer than this (e.g. 24h)")
 	cmd.AddCommand(upd)
 	cmd.AddCommand(&cobra.Command{

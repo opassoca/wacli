@@ -95,6 +95,9 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (SyncResult, error) {
 	if opts.PresenceMode == "" {
 		opts.PresenceMode = SyncPresenceModeNormal
 	}
+	// A quiet sync never shows as available, so WhatsApp would send nothing
+	// to a presence subscription delegated to it.
+	a.presenceWatch.setQuiet(!opts.PresenceMode.SendsAvailablePresence())
 	if (opts.Mode == SyncModeBootstrap || opts.Mode == SyncModeOnce) && opts.IdleExit <= 0 {
 		opts.IdleExit = 30 * time.Second
 	}
@@ -190,6 +193,8 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (SyncResult, error) {
 		ps.cleanupStarted = true
 		ps.mu.Unlock()
 		a.wa.RemoveEventHandler(handlerID)
+		// No presence subscription goes out after this device leaves.
+		a.presenceWatch.stopRenewal()
 		a.sendPresenceBounded(types.PresenceUnavailable)
 	}()
 	now = nowUTC().UnixNano()
@@ -252,6 +257,11 @@ func (a *App) Sync(ctx context.Context, opts SyncOptions) (SyncResult, error) {
 	}
 	if err != nil {
 		return SyncResult{MessagesStored: messagesStored.Load()}, err
+	}
+	if opts.Mode != SyncModeFollow && syncCtx.Err() == nil && limits.canRecordFreshness() && a.wa.IsConnected() && a.wa.IsAuthed() {
+		if err := a.db.RecordSuccessfulSync(nowUTC()); err != nil {
+			return SyncResult{MessagesStored: messagesStored.Load()}, fmt.Errorf("record successful sync: %w", err)
+		}
 	}
 	return SyncResult{MessagesStored: messagesStored.Load()}, nil
 }
@@ -393,7 +403,52 @@ func (a *App) upsertMessageChat(pm wa.ParsedMessage, name string) error {
 	return a.db.UpsertChatMetadata(jid, chatKind(pm.Chat), name)
 }
 
-func (a *App) storeParsedMessage(ctx context.Context, pm wa.ParsedMessage) error {
+// chatPushName is the push name that may name pm's chat. On a message this
+// account sent it is the account's own, which says nothing about the chat.
+func chatPushName(pm wa.ParsedMessage) string {
+	if pm.FromMe {
+		return ""
+	}
+	return pm.PushName
+}
+
+// keepStoredChatName stops a message this account sent from replacing the name
+// stored for its chat with the bare JID that stands in when nothing names the
+// chat. The stored name is kept whatever it is: chats.name does not record where
+// a name came from, so a name equal to the account's push name may be a real
+// one, such as a group named like the account.
+func (a *App) keepStoredChatName(pm wa.ParsedMessage, name string) string {
+	if !pm.FromMe || name != pm.Chat.String() {
+		return name
+	}
+	chat, err := a.db.GetChat(canonicalJIDString(pm.Chat))
+	if err != nil {
+		return name
+	}
+	if stored := strings.TrimSpace(chat.Name); stored != "" {
+		return stored
+	}
+	return name
+}
+
+type messageStoreOptions struct {
+	archiveIncoming          bool
+	archiveObservedMS        int64
+	archiveSettingObservedMS int64
+	// Historical imports are not evidence of a new read action.
+	skipOwnReadMark bool
+}
+
+// ownMessageIsReply reports whether pm, sent by this account, answers the chat.
+// Reactions, edits, deletions, poll votes, calls and contentless protocol rows
+// do not: they say nothing about having read the conversation.
+func ownMessageIsReply(pm wa.ParsedMessage) bool {
+	return pm.FromMe && pm.HasContent() && !pm.Edited && !pm.Revoked &&
+		strings.TrimSpace(pm.ReactionToID) == "" && strings.TrimSpace(pm.ReactionEmoji) == "" &&
+		pm.PollVote == nil && pm.PollAdd == nil && pm.Call == nil
+}
+
+func (a *App) storeParsedMessage(ctx context.Context, pm wa.ParsedMessage, options messageStoreOptions) error {
 	pm.Chat = a.canonicalStoreJID(ctx, pm.Chat)
 	chatJID := canonicalJIDString(pm.Chat)
 	var chatName string
@@ -404,7 +459,7 @@ func (a *App) storeParsedMessage(ctx context.Context, pm wa.ParsedMessage) error
 			return err
 		}
 	} else {
-		chatName = a.wa.ResolveChatName(ctx, pm.Chat, pm.PushName)
+		chatName = a.keepStoredChatName(pm, a.wa.ResolveChatName(ctx, pm.Chat, chatPushName(pm)))
 		if pm.Chat != types.StatusBroadcastJID {
 			if err := a.upsertMessageChat(pm, chatName); err != nil {
 				return err
@@ -495,33 +550,37 @@ func (a *App) storeParsedMessage(ctx context.Context, pm wa.ParsedMessage) error
 	}
 
 	if err := a.db.UpsertMessage(store.UpsertMessageParams{
-		ChatJID:         chatJID,
-		ChatName:        chatName,
-		MsgID:           pm.ID,
-		SenderJID:       senderJID,
-		SenderName:      senderName,
-		Timestamp:       pm.Timestamp,
-		FromMe:          pm.FromMe,
-		Text:            pm.Text,
-		DisplayText:     displayText,
-		QuotedMsgID:     pm.ReplyToID,
-		QuotedSenderJID: a.canonicalStoreJIDString(ctx, pm.ReplyToSenderJID),
-		Buttons:         waButtonsToStore(pm.Buttons),
-		IsForwarded:     pm.IsForwarded,
-		ForwardingScore: pm.ForwardingScore,
-		ReactionToID:    pm.ReactionToID,
-		ReactionEmoji:   pm.ReactionEmoji,
-		MediaType:       mediaType,
-		MediaCaption:    caption,
-		Filename:        filename,
-		MimeType:        mimeType,
-		DirectPath:      directPath,
-		MediaKey:        mediaKey,
-		FileSHA256:      fileSha,
-		FileEncSHA256:   fileEncSha,
-		FileLength:      fileLen,
-		Edited:          pm.Edited,
-		Revoked:         pm.Revoked,
+		ArchiveIncoming:          options.archiveIncoming,
+		ArchiveObservedMS:        options.archiveObservedMS,
+		ArchiveSettingObservedMS: options.archiveSettingObservedMS,
+		ChatJID:                  chatJID,
+		ChatName:                 chatName,
+		MsgID:                    pm.ID,
+		SenderJID:                senderJID,
+		SenderName:               senderName,
+		Timestamp:                pm.Timestamp,
+		FromMe:                   pm.FromMe,
+		Text:                     pm.Text,
+		DisplayText:              displayText,
+		QuotedMsgID:              pm.ReplyToID,
+		QuotedSenderJID:          a.canonicalStoreJIDString(ctx, pm.ReplyToSenderJID),
+		Buttons:                  waButtonsToStore(pm.Buttons),
+		IsForwarded:              pm.IsForwarded,
+		ForwardingScore:          pm.ForwardingScore,
+		ReactionToID:             pm.ReactionToID,
+		ReactionEmoji:            pm.ReactionEmoji,
+		MediaType:                mediaType,
+		MediaCaption:             caption,
+		Filename:                 filename,
+		MimeType:                 mimeType,
+		DirectPath:               directPath,
+		MediaKey:                 mediaKey,
+		FileSHA256:               fileSha,
+		FileEncSHA256:            fileEncSha,
+		FileLength:               fileLen,
+		Edited:                   pm.Edited,
+		Revoked:                  pm.Revoked,
+		SkipOwnReadMark:          options.skipOwnReadMark || !ownMessageIsReply(pm),
 	}); err != nil {
 		return err
 	}

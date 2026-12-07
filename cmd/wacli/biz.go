@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 
 	"github.com/openclaw/wacli/internal/wa"
@@ -60,5 +61,50 @@ func newBizCmd(flags *rootFlags) *cobra.Command {
 		},
 	}
 	cmd.AddCommand(collections)
+	var unset bool
+	feedback := &cobra.Command{
+		Use:   "feedback <business> <interested|no_preference|not_interested>",
+		Short: "Set business message preference feedback (w:biz:msg_feedback)",
+		Args:  cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			j, err := wa.ParseUserOrJID(args[0])
+			if err != nil {
+				return err
+			}
+			node, err := buildBizFeedbackNode(j, args[1], unset)
+			if err != nil {
+				return err
+			}
+			return runLive(flags, true, func(ctx context.Context, cli *whatsmeow.Client) error {
+				res, err := sendRawIQ(ctx, cli, "w:biz:msg_feedback", "set", types.ServerJID, []waBinary.Node{node})
+				if err != nil {
+					return err
+				}
+				return emit(flags, res)
+			})
+		},
+	}
+	feedback.Flags().BoolVar(&unset, "unset", false, "send action=unset_preference instead of set_preference")
+	cmd.AddCommand(feedback)
 	return cmd
+}
+
+func buildBizFeedbackNode(j types.JID, pref string, unset bool) (waBinary.Node, error) {
+	switch pref {
+	case "interested", "no_preference", "not_interested":
+	default:
+		return waBinary.Node{}, fmt.Errorf("feedback must be interested, no_preference, or not_interested")
+	}
+	action := "set_preference"
+	if unset {
+		action = "unset_preference"
+	}
+	return waBinary.Node{
+		Tag: "user_feedback",
+		Attrs: waBinary.Attrs{
+			"jid":      j.ToNonAD().String(),
+			"action":   action,
+			"feedback": pref,
+		},
+	}, nil
 }

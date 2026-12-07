@@ -10,7 +10,8 @@ Commands added in this fork on top of upstream, by whatsmeow capability.
 | Contacts | `contacts qr/qr-resolve/devices/bizlink` |
 | Calls / presence | `calls reject`, `presence subscribe` |
 | Misc | `bots list`, `stickers pack`, `orders get` |
-| Business | `biz catalog/collections` (w:biz:catalog; request shape from Baileys, untested live) |
+| Business | `biz catalog/collections` (`w:biz:catalog`), `biz feedback` (`w:biz:msg_feedback`) |
+| Safety | `report user/group/channel/message/flows` (`xmlns=spam`, `spam_list` from APK RE) |
 | Messages | `send contact/event/pin` (direct send: stop `sync --follow` first), `messages star/unstar` |
 | Labels | `labels create/delete/chat/message` (app state; needs synced app-state keys) |
 | Network | global `--proxy` (socks5/http) or `WACLI_PROXY` |
@@ -26,5 +27,5 @@ verify with a throwaway account before relying on them.
 
 ## Not covered
 
-- Spam reports (not exposed by the whatsmeow public API).
+- Spam reports (`wacli report`) use `DangerousInternals().SendIQ` with `xmlns="spam"` (`spam_list`) extracted from WhatsApp Android 2.26.49.1; verify against a test target before bulk use.
 - Payments (`w:pay`), account defence, interop: raw only.

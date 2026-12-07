@@ -16,7 +16,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-const sourceVersion = "0.20.0"
+const sourceVersion = "0.27.0"
 
 var version string
 
@@ -115,6 +115,7 @@ func execute(args []string) error {
 	rootCmd.AddCommand(newBizCmd(&flags))
 	rootCmd.AddCommand(newRawCmd(&flags))
 	rootCmd.AddCommand(newLabelsCmd(&flags))
+	rootCmd.AddCommand(newReportCmd(&flags))
 
 	rootCmd.SetArgs(args)
 	if err := rootCmd.Execute(); err != nil {

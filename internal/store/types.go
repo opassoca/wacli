@@ -70,6 +70,7 @@ type Button struct {
 }
 
 type Message struct {
+	rank            float64
 	ChatJID         string
 	ChatName        string
 	MsgID           string
@@ -101,8 +102,18 @@ type Message struct {
 	DeletedAt       *time.Time `json:"deleted_at,omitempty"`
 	DeletionReason  string     `json:"deletion_reason,omitempty"`
 	PayloadPurgedAt *time.Time `json:"payload_purged_at,omitempty"`
-	Snippet         string
-	rowID           int64
+	// How many recipients reported the message delivered, and how many of those
+	// went on to read it. Both stay 0 for a message nobody reported on, which
+	// includes every message stored before receipts were kept.
+	DeliveredTo int
+	ReadBy      int
+	Snippet     string
+	rowID       int64
+
+	// Filled at read time from the quoted message in the store (not stored):
+	// who wrote it ("me" for the account) and what it says.
+	QuotedSenderName string `json:"quoted_sender_name,omitempty"`
+	QuotedText       string `json:"quoted_text,omitempty"`
 }
 
 type MessageInfo struct {

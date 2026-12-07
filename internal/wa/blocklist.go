@@ -16,11 +16,14 @@ func (c *Client) GetBlocklist(ctx context.Context) ([]types.JID, error) {
 	if cli == nil || !cli.IsConnected() {
 		return nil, fmt.Errorf("not connected")
 	}
-	bl, err := cli.GetBlocklist(ctx)
+	bl, err := cli.GetBlocklist(ctx, "")
 	if err != nil {
 		return nil, err
 	}
-	return bl.JIDs, nil
+	if bl == nil {
+		return nil, nil
+	}
+	return bl.LIDs(), nil
 }
 
 // UpdateBlocklist blocks or unblocks a user and returns the resulting list.
@@ -35,9 +38,12 @@ func (c *Client) UpdateBlocklist(ctx context.Context, jid types.JID, block bool)
 	if block {
 		action = events.BlocklistChangeActionBlock
 	}
-	bl, err := cli.UpdateBlocklist(ctx, jid.ToNonAD(), action)
+	bl, err := cli.UpdateBlocklist(ctx, jid.ToNonAD(), action, "")
 	if err != nil {
 		return nil, err
 	}
-	return bl.JIDs, nil
+	if bl == nil {
+		return nil, nil
+	}
+	return bl.LIDs(), nil
 }
